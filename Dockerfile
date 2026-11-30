@@ -11,5 +11,6 @@ RUN pip install --no-cache-dir -r requirements.txt
 # Copy the rest of the project (minus what .dockerignore excludes)
 COPY . .
 
-# Default command: run the smoke tests (headless: a container has no screen)
-CMD ["pytest", "-m", "smoke", "-v"]
+# Default command: run the smoke tests in 2 parallel workers (headless: a container has no screen).
+# 2, not more: 4 workers triggered the live site's rate limit
+CMD ["pytest", "-m", "smoke", "-v", "-n", "2"]
