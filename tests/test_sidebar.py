@@ -11,10 +11,17 @@ pytestmark = pytest.mark.regression
 # The spot market it opens can change (BTC_USD, SOL_USD...), so we match a pattern:
 # a spot market ends with _USD, a perpetual with _USD_PERP.
 def test_spot_opens_spot_market(trade_page):
+    sidebar = trade_page.sidebar
+
     # Before: we are on a perpetual market (SOL_USD_PERP)
     expect(trade_page.page).to_have_url(re.compile(r"_PERP$"))
 
-    trade_page.sidebar.open_spot()
+    # Before: the sidebar starts collapsed (site default since Nov 2026)
+    expect(sidebar.expand_button).to_be_visible()
+
+    # Expand it so the "Spot" link is shown, then open the spot market
+    sidebar.expand()
+    sidebar.open_spot()
 
     # After: a spot market is open and its order book is on screen
     expect(trade_page.page).to_have_url(re.compile(r"/trade/[A-Z]+_USD$"))
@@ -30,7 +37,11 @@ def test_spot_opens_spot_market(trade_page):
 def test_collapse_hides_labels(trade_page):
     sidebar = trade_page.sidebar
 
-    # Before: the sidebar is expanded and shows the "Spot" label
+    # Before: the sidebar starts collapsed (site default since Nov 2026)
+    expect(sidebar.expand_button).to_be_visible()
+
+    # Expand it to reach the "expanded" state this test starts from
+    sidebar.expand()
     expect(sidebar.collapse_button).to_be_visible()
     expect(sidebar.spot_link).to_be_in_viewport()
 
@@ -42,18 +53,17 @@ def test_collapse_hides_labels(trade_page):
     expect(sidebar.spot_link).not_to_be_in_viewport()
 
 
-# State transition: collapsed -> click "Expand" -> expanded (round trip).
-# Checks that expanding brings the "Spot" label back
-def test_expand_shows_labels_again(trade_page):
+# State transition: collapsed -> click "Expand" -> expanded.
+# Checks that expanding shows the "Spot" label
+def test_expand_shows_labels(trade_page):
     sidebar = trade_page.sidebar
 
-    # Before: collapse the sidebar and make sure the label is gone
-    sidebar.collapse()
+    # Before: the sidebar starts collapsed (site default since Nov 2026)
     expect(sidebar.expand_button).to_be_visible()
     expect(sidebar.spot_link).not_to_be_in_viewport()
 
     sidebar.expand()
 
-    # After: the button offers "Collapse" again and the label is back
+    # After: the button offers "Collapse" and the label is shown
     expect(sidebar.collapse_button).to_be_visible()
     expect(sidebar.spot_link).to_be_in_viewport()

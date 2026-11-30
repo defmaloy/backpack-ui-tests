@@ -16,7 +16,7 @@ pytestmark = pytest.mark.regression
     "market, title_end",
     [
         ("BTC_USD", r"BTC/USD \(Bitcoin\) Spot \| Backpack$"),
-        ("BTC_USD_PERP", r"BTC-PERP \(Bitcoin\) Futures \| Backpack$"),
+        ("BTC_USD_PERP", r"BTC-PERP \(Bitcoin\) Perps \| Backpack$"),
     ],
     ids=["crypto-spot", "crypto-perp"],
 )

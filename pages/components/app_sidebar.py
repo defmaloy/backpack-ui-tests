@@ -2,7 +2,7 @@ from playwright.sync_api import Page
 
 
 class AppSidebar:
-    """The left sidebar of the app pages: Home, Trade (Spot, Futures), Lend, Tools, Collapse."""
+    """The left sidebar of the app pages: Home, Trade (Spot, Perps), Lend, Tools, Collapse."""
 
     # Describes how to find the sidebar's elements (nothing is searched yet)
     def __init__(self, page: Page):
