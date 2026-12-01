@@ -25,13 +25,16 @@ jobs:
         run: docker build -t backpack-ui-tests .
 
       # Overrides the image's default command (smoke) with the regression suite.
-      # 2 workers: more triggers the live site's rate limit
+      # Sequential, with a 10 s pause after each test (TEST_DELAY, see conftest.py):
+      # GitHub's cloud IPs hit the live site's rate limit fast, and nobody waits
+      # for a weekly run, so being gentle matters more than speed (about 6 min)
       - name: Run regression tests in Docker
         run: >
           docker run --rm --ipc=host
+          -e TEST_DELAY=10
           -v "${{ github.workspace }}/test-results:/app/test-results"
           backpack-ui-tests
-          pytest -m regression -v -n 2
+          pytest -m regression -v
 
       # Only if a test failed: keeps traces and screenshots for 7 days
       - name: Upload traces and screenshots

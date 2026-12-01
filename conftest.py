@@ -1,3 +1,6 @@
+import os
+import time
+
 import pytest
 from playwright.sync_api import Page, expect
 
@@ -9,6 +12,19 @@ from pages.trade_page import TradePage
 
 # Backpack is a heavy live site: give every expect() 10 s instead of the default 5 s
 expect.set_options(timeout=10_000)
+
+# Pause after each test, in seconds (0 when not set). The weekly CI run sets it,
+# so the live site doesn't block our IP with "Rate limit exceeded"
+TEST_DELAY = float(os.getenv("TEST_DELAY", "0"))
+
+
+# Waits TEST_DELAY seconds after every test (autouse: no test has to ask for it),
+# so our page loads are spread out and stay under the site's rate limit
+@pytest.fixture(autouse=True)
+def pause_between_tests():
+    yield
+    if TEST_DELAY:
+        time.sleep(TEST_DELAY)
 
 
 # Gives a test the landing page, already opened in a fresh browser tab
