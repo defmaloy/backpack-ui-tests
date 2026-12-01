@@ -36,7 +36,7 @@ A UI test suite (pytest + Playwright, sync API, Python) for the **live productio
 
 Local (venv in `.venv/`, Windows):
 - Install: `pip install -r requirements-dev.txt` (includes `requirements.txt`) then `playwright install chromium`
-- All tests: `pytest`
+- All tests: `pytest`. The full suite (39 tests) can hit the site's rate limit: set a pause first with `$env:TEST_DELAY = "5"` (stays until the terminal is closed; remove with `Remove-Item Env:TEST_DELAY`)
 - Smoke suite (what CI runs on every PR): `pytest -m smoke -v`
 - Regression suite (P2 and P3, weekly scheduled CI run): `pytest -m regression -v`
 - Parallel (full suites only): add `-n 2`, e.g. `pytest -m regression -n 2`. Never `-n auto` or more than 2 workers: 4 workers triggered the site's rate limit. Measured: regression 113 s with 1 worker, 60 s with 2.
@@ -52,7 +52,8 @@ Lint and format (Ruff, settings in `ruff.toml`, line length 120; CI fails if the
 Docker (same image as CI; the default command runs the smoke suite with `-n 2`):
 - `docker build -t backpack-ui-tests .`
 - `docker run --rm --ipc=host -v "${PWD}/test-results:/app/test-results" backpack-ui-tests`
-- Another command in the same image: add it after the image name, e.g. `... backpack-ui-tests pytest -m regression -v -n 2`
+- Another command in the same image: add it after the image name, e.g. `... backpack-ui-tests pytest -m regression -v`
+- Pass an environment variable into the container with `-e`, e.g. `-e TEST_DELAY=10`
 
 On failure, traces and screenshots go to `test-results/` (configured in `pytest.ini`). Open a trace with `playwright show-trace <path>/trace.zip`.
 
@@ -62,7 +63,7 @@ On failure, traces and screenshots go to `test-results/` (configured in `pytest.
 - `pages/base_page.py`: `BasePage` holds the Playwright `page`; `open()` calls `goto(self.PATH, wait_until="domcontentloaded")`. Don't wait for full load: the site streams charts and live data.
 - Page objects (`pages/*_page.py`) subclass `BasePage` and set `PATH`: as a class attribute for a fixed page (`LoginPage`), or in `__init__` when the address depends on a parameter (`TradePage(page, market="SOL_USD_PERP")`). Larger pages are made of components in `pages/components/` (plain classes taking `page`, not `BasePage` subclasses). Example: `TradePage` has `order_book` and `order_form`.
 - Locators are defined as attributes in `__init__` (lazy; nothing is searched yet). Tests call `expect(...)` on them directly. Page-object methods only perform user actions (`fill_form`, `open_trade_menu`); assertions stay in tests.
-- `conftest.py` provides fixtures (`landing_page`, `login_page`, `signup_page`, `markets_page`, `trade_page`) that build the page object and already open it. It also raises the global `expect` timeout to 10 s.
+- `conftest.py` provides fixtures (`landing_page`, `login_page`, `signup_page`, `markets_page`, `trade_page`) that build the page object and already open it. It also raises the global `expect` timeout to 10 s, and has an autouse fixture that pauses `TEST_DELAY` seconds after every test (0 when not set).
 - Tests mark the whole module with `pytestmark`: `pytest.mark.smoke` for P1 user paths (CI on every PR), `pytest.mark.regression` for P2 and P3 checks (new files, run weekly in CI).
 
 ## Conventions and gotchas
@@ -71,8 +72,8 @@ On failure, traces and screenshots go to `test-results/` (configured in `pytest.
 - `to_be_hidden()` also passes when the element doesn't exist. To prove something is absent, use `to_have_count(0)`; to prove a locator is right, also check it is visible in some state.
 - Region differences: the CI runners are in the US, and Backpack shows US visitors a different landing page (no Stocks, shorter descriptions). Assert only on text common to all regions.
 - The site changes without notice (Nov 2026: "Futures" became "Perps" in titles; the app sidebar now starts collapsed). When tests that passed before fail with no code change, compare with the live site first and decide: intended site change (update the test) or site bug (report it).
-- "Rate limit exceeded. Please try again later." in a failure means the site blocked our requests: not a bug. Stop, wait about 15 minutes, then run once.
+- "Rate limit exceeded. Please try again later." in a failure means the site blocked our IP: not a bug. It counts page loads per IP over a few minutes (a new browser context doesn't help), and GitHub's cloud IPs hit it sooner than a home connection. Stop, wait about 20 minutes, then run once, with `TEST_DELAY` for long runs.
 - A contains-match without `exact=True` is allowed only on purpose, with a comment saying why (see `LandingHeader.trade_menu_perpetuals`).
 - Version pinning: `playwright` in `requirements.txt` must match the Docker base image tag in `Dockerfile` (`mcr.microsoft.com/playwright/python:vX.Y.Z-noble`). Bump them together. Ruff is pinned in `requirements-dev.txt`.
 - Code style: a short comment above every test, fixture and method, and a docstring for every class, explaining *what* and *why* in plain English. Layout and import order are left to Ruff.
-- CI (`.github/workflows/ui-tests.yml`) has two jobs on every push and PR to `main`: `lint` (Ruff) and `smoke` (builds the Docker image and runs the smoke suite with 2 workers). `.github/workflows/weekly-regression.yml` runs the regression suite every Monday from GitHub's US runners (also by hand from the Actions tab); a failure there usually means the site changed. Failure artifacts are uploaded for 7 days. `main` is protected: a PR is required, and both `ui-tests` jobs must pass before merging.
+- CI (`.github/workflows/ui-tests.yml`) has two jobs on every push and PR to `main`: `lint` (Ruff) and `smoke` (builds the Docker image and runs the smoke suite with 2 workers). `.github/workflows/weekly-regression.yml` runs the regression suite every Monday from GitHub's US runners, sequentially with `TEST_DELAY=10` (also by hand from the Actions tab); a failure there usually means the site changed. Failure artifacts are uploaded for 7 days. `main` is protected: a PR is required, and both `ui-tests` jobs must pass before merging.
