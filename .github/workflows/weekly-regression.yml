@@ -1,0 +1,43 @@
+# Runs the regression suite (P2 and P3) once a week from GitHub's US machines,
+# inside our Docker image. Catches site changes early and checks the US region.
+name: Weekly regression
+
+on:
+  # Every Monday at 05:17 UTC (07:17 Kyiv). Not on the hour: GitHub is busiest then
+  schedule:
+    - cron: "17 5 * * 1"
+  # Also start it by hand from the Actions tab
+  workflow_dispatch:
+
+jobs:
+  regression:
+    # GitHub's runners are in the US: this run shows how US visitors see the site
+    runs-on: ubuntu-latest
+    # Stop a stuck run instead of waiting for hours
+    timeout-minutes: 30
+
+    steps:
+      # Downloads the repository code onto the machine
+      - uses: actions/checkout@v5
+
+      # Builds the same image as on your computer, from our Dockerfile
+      - name: Build Docker image
+        run: docker build -t backpack-ui-tests .
+
+      # Overrides the image's default command (smoke) with the regression suite.
+      # 2 workers: more triggers the live site's rate limit
+      - name: Run regression tests in Docker
+        run: >
+          docker run --rm --ipc=host
+          -v "${{ github.workspace }}/test-results:/app/test-results"
+          backpack-ui-tests
+          pytest -m regression -v -n 2
+
+      # Only if a test failed: keeps traces and screenshots for 7 days
+      - name: Upload traces and screenshots
+        if: failure()
+        uses: actions/upload-artifact@v6
+        with:
+          name: regression-test-results
+          path: test-results/
+          retention-days: 7
