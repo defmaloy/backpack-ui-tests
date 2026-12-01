@@ -3,13 +3,14 @@ import re
 import pytest
 from playwright.sync_api import expect
 
-# Marks every test in this file as regression (P2): kept out of the CI smoke run
-pytestmark = pytest.mark.regression
+# Marks every test in this file as regression (P2) and not_us: the search button's name
+# ("Search markets, stocks, and more") differs for US visitors (weekly CI run, Dec 2026)
+pytestmark = [pytest.mark.regression, pytest.mark.not_us]
 
 
 # Equivalence partitioning: one search result per market type (crypto spot, crypto perpetual).
 # Same query and base asset (ETH), so only the market type changes between the cases.
-# Stocks are left out on purpose: the site may hide them for US visitors (where CI runs).
+# Stocks are left out on purpose: the site may hide them for US visitors.
 # "\/" is an escaped "/": Playwright breaks on a bare "/" inside a regex.
 @pytest.mark.parametrize(
     "result_pattern, market",

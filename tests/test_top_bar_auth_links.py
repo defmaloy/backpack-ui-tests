@@ -6,8 +6,9 @@ from playwright.sync_api import expect
 from pages.login_page import LoginPage
 from pages.signup_page import SignUpPage
 
-# Marks every test in this file as regression (P2): kept out of the CI smoke run
-pytestmark = pytest.mark.regression
+# Marks every test in this file as regression (P2) and not_us: the top bar is found through
+# the search button, whose name ("...stocks...") differs for US visitors (weekly CI run, Dec 2026)
+pytestmark = [pytest.mark.regression, pytest.mark.not_us]
 
 
 # Use case testing: a guest on the trade page follows a top bar link.

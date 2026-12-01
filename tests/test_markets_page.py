@@ -3,18 +3,16 @@ import re
 import pytest
 from playwright.sync_api import expect
 
-# Marks every test in this file as regression (P2 and P3): kept out of the CI smoke run
-pytestmark = pytest.mark.regression
+# Marks every test in this file as regression (P2 and P3) and not_us:
+# the weekly CI run from US servers (Dec 2026) showed the Markets page differs for US visitors
+pytestmark = [pytest.mark.regression, pytest.mark.not_us]
 
-# Region note: these tests ran from outside the US. Whether US visitors (the CI region)
-# see the Movers tabs at all is not verified yet. If these tests are ever added to CI,
-# check the Movers block from a US runner first.
 # Only the tab state (aria-selected) is checked, never the list rows: they hold live
 # prices and can mix stocks and crypto depending on the region.
 
 
 # Basic check that the page opens (no test design technique: one address, nothing to vary).
-# Checks the address and the "Market Overview" heading (common to all regions).
+# Checks the address and the "Market Overview" heading.
 def test_markets_page_opens(markets_page):
     expect(markets_page.page).to_have_url(re.compile(r"/markets$"))
     expect(markets_page.overview_heading).to_be_visible()
